@@ -131,7 +131,11 @@ function buildGraphicsJS(collectionName, mapKey, filter) {
               }
             } catch(e) {}
           }
-          if (items.length > 0) results.push({name: name, count: items.length, items: items});
+          if (items.length > 0) {
+            var studyId = null;
+            try { studyId = s.id ? s.id() : null; } catch(e) {}
+            results.push({name: name, study_id: studyId, count: items.length, items: items});
+          }
         } catch(e) {}
       }
       return results;
@@ -600,9 +604,9 @@ export async function getStudyValues() {
   return { success: true, study_count: data?.length || 0, studies: data || [] };
 }
 
-export async function getPineLines({ study_filter, verbose } = {}) {
+export async function getPineLines({ study_filter, verbose, _deps } = {}) {
   const filter = study_filter || '';
-  const raw = await evaluate(buildGraphicsJS('dwglines', 'lines', filter));
+  const raw = await (_deps?.evaluate || evaluate)(buildGraphicsJS('dwglines', 'lines', filter));
   if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
 
   const studies = raw.map(s => {
@@ -613,20 +617,20 @@ export async function getPineLines({ study_filter, verbose } = {}) {
       const v = item.raw;
       const y1 = roundPrice(v.y1);
       const y2 = roundPrice(v.y2);
-      if (verbose) allLines.push({ id: item.id, y1, y2, x1: v.x1, x2: v.x2, horizontal: v.y1 === v.y2, style: v.st, width: v.w, color: v.ci });
+      if (verbose) allLines.push({ id: item.id, y1, y2, x1: v.x1, x2: v.x2, horizontal: v.y1 === v.y2, style: v.st, width: v.w, color: v.ci, raw: v });
       if (y1 != null && v.y1 === v.y2 && !seen[y1]) { hLevels.push(y1); seen[y1] = true; }
     }
     hLevels.sort((a, b) => b - a);
     const result = { name: s.name, total_lines: s.count, horizontal_levels: hLevels };
-    if (verbose) result.all_lines = allLines;
+    if (verbose) { result.study_id = s.study_id; result.all_lines = allLines; }
     return result;
   });
   return { success: true, study_count: studies.length, studies };
 }
 
-export async function getPineLabels({ study_filter, max_labels, verbose } = {}) {
+export async function getPineLabels({ study_filter, max_labels, verbose, _deps } = {}) {
   const filter = study_filter || '';
-  const raw = await evaluate(buildGraphicsJS('dwglabels', 'labels', filter));
+  const raw = await (_deps?.evaluate || evaluate)(buildGraphicsJS('dwglabels', 'labels', filter));
   if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
 
   const limit = max_labels || 50;
@@ -635,11 +639,11 @@ export async function getPineLabels({ study_filter, max_labels, verbose } = {}) 
       const v = item.raw;
       const text = v.t || '';
       const price = roundPrice(v.y);
-      if (verbose) return { id: item.id, text, price, x: v.x, yloc: v.yl, size: v.sz, textColor: v.tci, color: v.ci };
+      if (verbose) return { id: item.id, text, price, x: v.x, yloc: v.yl, size: v.sz, textColor: v.tci, color: v.ci, raw: v };
       return { text, price };
     }).filter(l => l.text || l.price != null);
     if (labels.length > limit) labels = labels.slice(-limit);
-    return { name: s.name, total_labels: s.count, showing: labels.length, labels };
+    return { name: s.name, ...(verbose ? { study_id: s.study_id } : {}), total_labels: s.count, showing: labels.length, labels };
   });
   return { success: true, study_count: studies.length, studies };
 }
@@ -672,9 +676,9 @@ export async function getPineTables({ study_filter } = {}) {
   return { success: true, study_count: studies.length, studies };
 }
 
-export async function getPineBoxes({ study_filter, verbose } = {}) {
+export async function getPineBoxes({ study_filter, verbose, _deps } = {}) {
   const filter = study_filter || '';
-  const raw = await evaluate(buildGraphicsJS('dwgboxes', 'boxes', filter));
+  const raw = await (_deps?.evaluate || evaluate)(buildGraphicsJS('dwgboxes', 'boxes', filter));
   if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
 
   const studies = raw.map(s => {
@@ -685,13 +689,22 @@ export async function getPineBoxes({ study_filter, verbose } = {}) {
       const v = item.raw;
       const high = v.y1 != null && v.y2 != null ? roundPrice(Math.max(v.y1, v.y2)) : null;
       const low = v.y1 != null && v.y2 != null ? roundPrice(Math.min(v.y1, v.y2)) : null;
-      if (verbose) allBoxes.push({ id: item.id, high, low, x1: v.x1, x2: v.x2, borderColor: v.c, bgColor: v.bc });
+      if (verbose) allBoxes.push({ id: item.id, high, low, x1: v.x1, x2: v.x2, borderColor: v.c, bgColor: v.bc, raw: v });
       if (high != null && low != null) { const key = high + ':' + low; if (!seen[key]) { zones.push({ high, low }); seen[key] = true; } }
     }
     zones.sort((a, b) => b.high - a.high);
     const result = { name: s.name, total_boxes: s.count, zones };
-    if (verbose) result.all_boxes = allBoxes;
+    if (verbose) { result.study_id = s.study_id; result.all_boxes = allBoxes; }
     return result;
   });
+  return { success: true, study_count: studies.length, studies };
+}
+
+export async function getPinePolylines({ study_filter, _deps } = {}) {
+  const raw = await (_deps?.evaluate || evaluate)(buildGraphicsJS('dwgpolylines', 'polylines', study_filter || ''));
+  const studies = (raw || []).map(s => ({
+    name: s.name, study_id: s.study_id, total_polylines: s.count,
+    polylines: s.items.map(item => ({ id: item.id, raw: item.raw })),
+  }));
   return { success: true, study_count: studies.length, studies };
 }

@@ -80,6 +80,13 @@ export function registerDataTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('data_get_pine_polylines', 'Read native Pine polyline primitives, including ordered points and available style properties.', {
+    study_filter: z.string().optional().describe('Substring to match study name. Omit for all.'),
+  }, async ({ study_filter }) => {
+    try { return jsonResult(await core.getPinePolylines({ study_filter })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('data_get_study_values', 'Get current indicator values from the data window for all visible studies (RSI, MACD, Bollinger Bands, EMAs, custom indicators with plot()).', {}, async () => {
     try { return jsonResult(await core.getStudyValues()); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }

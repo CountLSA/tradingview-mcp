@@ -217,7 +217,7 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 | "Draw a level at 24500" | `draw_shape` (horizontal_line) |
 | "Take a screenshot" | `capture_screenshot` |
 
-## Tool Reference (78 MCP tools)
+## Tool Reference
 
 ### Chart Reading
 
@@ -238,6 +238,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `data_get_pine_labels` | Read text annotations + prices ("PDH 24550", "Bias Long") | ~2-5KB |
 | `data_get_pine_tables` | Read data tables (session stats, analytics dashboards) | ~1-4KB |
 | `data_get_pine_boxes` | Read price zones / ranges as {high, low} pairs | ~1-2KB |
+| `data_get_pine_polylines` | Read native polylines and their ordered points | Varies |
 
 **Always use `study_filter`** to target a specific indicator: `study_filter: "Profiler"`.
 
@@ -353,7 +354,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (84 tools) + CLI (`tv` command, 30 commands with 66 subcommands)
+- **Transport**: MCP over stdio + CLI (`tv` command, 30 commands with 66 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`
@@ -388,6 +389,10 @@ By using this software, you acknowledge and agree that:
 7. This tool accesses internal, undocumented TradingView application interfaces that may change or break at any time without notice.
 
 **Use at your own risk.** If you are unsure whether your intended use complies with TradingView's terms, do not use this tool.
+
+## Native Pine graphics
+
+The verbose Pine line, box, and label readers include `study_id` when available and a `raw` object for each primitive. `raw` preserves TradingView's native property names and numeric coordinates; box text, when present, is `raw.t`. Existing summary fields remain unchanged. `data_get_pine_polylines` returns the owning study ID, native object IDs, and each raw polyline, including its ordered `points` when provided by TradingView. Properties absent from the native object are not inferred. Native graphics are undocumented and may change between TradingView versions; raw coordinates are not converted to timestamps. Hidden studies or evicted graphics may not be available.
 
 ## License
 
