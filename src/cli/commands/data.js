@@ -49,8 +49,9 @@ register('data', {
       description: 'Get Pine Script table.new() data',
       options: {
         filter: { type: 'string', short: 'f', description: 'Filter by study name substring' },
+        verbose: { type: 'boolean', short: 'v', description: 'Every native cell with study_id, ids, coordinates, exact text' },
       },
-      handler: (opts) => core.getPineTables({ study_filter: opts.filter }),
+      handler: (opts) => core.getPineTables({ study_filter: opts.filter, verbose: opts.verbose }),
     }],
     ['boxes', {
       description: 'Get Pine Script box.new() price zones',

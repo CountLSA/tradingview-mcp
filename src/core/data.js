@@ -648,10 +648,25 @@ export async function getPineLabels({ study_filter, max_labels, verbose, _deps }
   return { success: true, study_count: studies.length, studies };
 }
 
-export async function getPineTables({ study_filter } = {}) {
+// A verbose table cell carries the native fields unchanged: no trimming, no defaults, empty text kept.
+// A field the native cell does not have is null, so a consumer can reject an incomplete cell.
+function nativeTableCell({ id, raw: v }) {
+  const field = key => (v != null && v[key] !== undefined ? v[key] : null);
+  return { id, tid: field('tid'), row: field('row'), col: field('col'), text: field('t') };
+}
+
+export async function getPineTables({ study_filter, verbose, _deps } = {}) {
   const filter = study_filter || '';
-  const raw = await evaluate(buildGraphicsJS('dwgtablecells', 'tableCells', filter));
+  const raw = await (_deps?.evaluate || evaluate)(buildGraphicsJS('dwgtablecells', 'tableCells', filter));
   if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
+
+  if (verbose) {
+    // One entry per native cell in collection order: duplicate coordinates and empty cells stay separate.
+    const studies = raw.map(s => ({
+      name: s.name, study_id: s.study_id, total_cells: s.count, cells: s.items.map(nativeTableCell),
+    }));
+    return { success: true, study_count: studies.length, studies };
+  }
 
   const studies = raw.map(s => {
     const tables = {};

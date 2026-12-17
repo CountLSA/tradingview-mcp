@@ -65,10 +65,11 @@ export function registerDataTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
-  server.tool('data_get_pine_tables', 'Read table data drawn by Pine Script indicators (table.new). Returns formatted text rows per table. Use study_filter to target a specific indicator.', {
+  server.tool('data_get_pine_tables', 'Read table data drawn by Pine Script indicators (table.new). Returns formatted text rows per table. Use study_filter to target a specific indicator. verbose=true returns each native cell exactly as drawn instead, with the owning study_id.', {
     study_filter: z.string().optional().describe('Substring to match study name. Omit for all.'),
-  }, async ({ study_filter }) => {
-    try { return jsonResult(await core.getPineTables({ study_filter })); }
+    verbose: z.coerce.boolean().optional().describe('Return study_id and every native cell as {id, tid, row, col, text}: text unchanged (empty cells and line breaks kept), null for a field the cell lacks (default false — returns formatted rows). Can be large: prefer the CLI for big tables'),
+  }, async ({ study_filter, verbose }) => {
+    try { return jsonResult(await core.getPineTables({ study_filter, verbose })); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 

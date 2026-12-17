@@ -129,22 +129,42 @@ export async function run(argv) {
 }
 
 async function execute(handler, values, positionals) {
+  let output;
   try {
     const result = await handler(values, positionals);
-    console.log(JSON.stringify(result, null, 2));
-    process.exit(0);
+    output = JSON.stringify(result, null, 2) + '\n';
   } catch (err) {
-    handleError(err);
+    return handleError(err);
   }
+  return writeAndExit(process.stdout, output, 0);
 }
 
 function handleError(err) {
   const message = err.message || String(err);
   // Connection failures get exit code 2
-  if (/CDP|connection|ECONNREFUSED|not running/i.test(message)) {
-    console.error(JSON.stringify({ success: false, error: message }, null, 2));
-    process.exit(2);
-  }
-  console.error(JSON.stringify({ success: false, error: message }, null, 2));
-  process.exit(1);
+  const code = /CDP|connection|ECONNREFUSED|not running/i.test(message) ? 2 : 1;
+  return writeAndExit(process.stderr, JSON.stringify({ success: false, error: message }, null, 2) + '\n', code);
+}
+
+/**
+ * Writes text, then exits once the stream has accepted all of it. On macOS stdout and stderr pipes are
+ * asynchronous: calling process.exit() right after console.log() drops whatever the pipe has not taken yet,
+ * so a reader got the first 64 KiB of a large JSON document. The process exits from the write callback
+ * instead (an open CDP connection would otherwise keep it alive). If the write fails, for example because
+ * the reader closed the pipe early, the output is incomplete and the exit code is 1.
+ */
+function writeAndExit(stream, text, code) {
+  return new Promise(() => {
+    let done = false;
+    const finish = err => {
+      if (done) return;
+      done = true;
+      if (err && stream !== process.stderr) {
+        try { process.stderr.write(JSON.stringify({ success: false, error: `Output write failed: ${err.message}` }) + '\n'); } catch {}
+      }
+      process.exit(err ? 1 : code);
+    };
+    stream.on('error', finish);
+    stream.write(text, finish);
+  });
 }

@@ -394,6 +394,8 @@ By using this software, you acknowledge and agree that:
 
 The verbose Pine line, box, and label readers include `study_id` when available and a `raw` object for each primitive. `raw` preserves TradingView's native property names and numeric coordinates; box text, when present, is `raw.t`. Existing summary fields remain unchanged. `data_get_pine_polylines` returns the owning study ID, native object IDs, and each raw polyline, including its ordered `points` when provided by TradingView. Properties absent from the native object are not inferred. Native graphics are undocumented and may change between TradingView versions; raw coordinates are not converted to timestamps. Hidden studies or evicted graphics may not be available.
 
+`data_get_pine_tables` with `verbose: true` (CLI: `tv data tables --verbose`) returns, per study, its `study_id`, `total_cells`, and every native table cell as `{id, tid, row, col, text}` in collection order. The text is unchanged: empty cells, spaces, and line breaks are kept, cells with the same coordinates stay separate, and a field the native cell lacks is `null` rather than a default. The default mode is unchanged: formatted rows per table, empty cells dropped. Verbose output can be large; read big tables through the CLI, which writes the complete JSON before exiting (a closed output pipe exits with code 1 and an error on stderr).
+
 ## License
 
 MIT — see [LICENSE](LICENSE) for details.
